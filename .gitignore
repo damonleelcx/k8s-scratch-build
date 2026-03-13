@@ -1,0 +1,13 @@
+# Binaries
+*.exe
+controlplane
+node-agent
+
+# Go
+/vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
