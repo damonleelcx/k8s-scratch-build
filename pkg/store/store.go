@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"os"
 	"sync"
 
 	"k8s-scratch/pkg/api"
@@ -201,4 +202,44 @@ func (s *Store) Snapshot() ([]byte, error) {
 		Deployments: s.deployments,
 	}
 	return json.Marshal(data)
+}
+
+// SaveToFile 将当前状态写入文件（供 CLI 与 control plane 共享状态）
+func (s *Store) SaveToFile(path string) error {
+	data, err := s.Snapshot()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0644)
+}
+
+// LoadFromFile 从文件加载状态；若文件不存在则返回空 Store
+func (s *Store) LoadFromFile(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	var state struct {
+		Pods        map[string]*api.Pod        `json:"pods"`
+		Nodes       map[string]*api.Node       `json:"nodes"`
+		Deployments map[string]*api.Deployment `json:"deployments"`
+	}
+	if err := json.Unmarshal(data, &state); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if state.Pods != nil {
+		s.pods = state.Pods
+	}
+	if state.Nodes != nil {
+		s.nodes = state.Nodes
+	}
+	if state.Deployments != nil {
+		s.deployments = state.Deployments
+	}
+	return nil
 }

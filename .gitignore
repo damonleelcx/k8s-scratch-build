@@ -1,7 +1,12 @@
 # Binaries
 *.exe
+k8s-scratch
 controlplane
 node-agent
+
+# State (CLI + control plane)
+.k8s-scratch-state.json
+.k8s-scratch-state.json.requests
 
 # Go
 /vendor/
